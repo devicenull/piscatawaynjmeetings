@@ -363,6 +363,28 @@
 				el.style.borderLeftColor = speakerColorMap[s];
 			});
 
+			// Copy as "Speaker [hh:mm:ss]: text" — the grid layout otherwise puts each cell on its own line
+			document.getElementById('transcript-root').addEventListener('copy', function(e) {
+				var sel = window.getSelection();
+				if (!sel.rangeCount || sel.isCollapsed) return;
+				var range = sel.getRangeAt(0);
+				var out = [];
+				document.querySelectorAll('#transcript-root .ts-line').forEach(function(line) {
+					if (!range.intersectsNode(line)) return;
+					var textEl = line.querySelector('.ts-text');
+					var r = document.createRange();
+					r.selectNodeContents(textEl);
+					if (range.compareBoundaryPoints(Range.START_TO_START, r) > 0) r.setStart(range.startContainer, range.startOffset);
+					if (range.compareBoundaryPoints(Range.END_TO_END, r) < 0) r.setEnd(range.endContainer, range.endOffset);
+					var text = r.collapsed ? '' : r.toString().trim();
+					if (!text) return;
+					out.push(line.querySelector('.ts-speaker').textContent.trim() + ' [' + line.querySelector('time').textContent.trim() + ']: ' + text);
+				});
+				if (!out.length) return;
+				e.clipboardData.setData('text/plain', out.join('\n\n'));
+				e.preventDefault();
+			});
+
 			// WaveSurfer — desktop only
 			var waveformUrl = {{ (meeting.waveform_available == "yes" ? meeting.getWaveformPublicLink() : "")|json_encode|raw }};
 			if (waveformUrl && window.innerWidth > 575) {
