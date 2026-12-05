@@ -144,7 +144,7 @@ foreach (RedevelopmentStudy::getAll() as $study)
 	emitFile($emit, $study->getLink(), [
 		'kind'  => 'redevelopment',
 		'doc'   => 'redevelopment-'.$study['STUDYID'],
-		'title' => 'Redevelopment '.$study['label'].': '.pathinfo($study['filename'], PATHINFO_FILENAME),
+		'title' => $study['title'] ?: 'Redevelopment '.$study['label'].': '.pathinfo($study['filename'], PATHINFO_FILENAME),
 		'date'  => strtotime($study['date']),
 	]);
 }

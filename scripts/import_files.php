@@ -182,6 +182,41 @@ foreach (getDirContents(__DIR__.'/../web/files') as $cur)
 			}
 		break;
 
+		case 'redevelopment_plans':
+			// stored in year subdirectories: redevelopment_plans/2026/<whatever the township named it>.pdf
+			$filename = basename($fileinfo[6]).'/'.basename($cleanpath);
+			$plan = new RedevelopmentStudy(['filename' => $filename]);
+			if ($plan->isInitialized() || $extension != 'pdf')
+				continue 2;
+
+			$cover = shell_exec('pdftotext -q -l 1 '.escapeshellarg($cur).' - 2>/dev/null') ?? '';
+			if (trim($cover) == '')
+			{
+				ocrPDF($cur);
+				$cover = shell_exec('pdftotext -q -l 1 '.escapeshellarg($cur).' - 2>/dev/null') ?? '';
+			}
+			$parsed = RedevelopmentStudy::parsePlanCover($cover);
+
+			echo "Adding redevelopment plan {$cleanpath}: ".($parsed['title'] ?? 'NO TITLE FOUND').', '.count($parsed['lots'])." lot(s)\n";
+			if (!$plan->add([
+				'type'     => 'plan',
+				'date'     => $parsed['date'] ?? basename($fileinfo[6]).'-01-01',
+				'filename' => $filename,
+				'title'    => $parsed['title'],
+			]))
+			{
+				echo "Unable to add redevelopment plan: ".$plan->error()."\n";
+				continue 2;
+			}
+			foreach ($parsed['lots'] as $lot)
+			{
+				(new RedevelopmentStudyLot())->add($lot + ['STUDYID' => $plan['STUDYID']]);
+			}
+
+			setExifMetadata($cur, $plan->getExifTitle());
+			IndexNow::submitURL(BASEURL.$plan->getLink());
+		break;
+
 		case 'campaign':
 			if (count($fileinfo) == 7)
 			{
