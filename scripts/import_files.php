@@ -252,6 +252,12 @@ foreach (getDirContents(__DIR__.'/../web/files') as $cur)
 			}
 		break;
 
+		case 'insidernj':
+		case 'tapinto':
+		case 'ymca plans':
+			// article archives / loose plan files, not imported into the database
+		break;
+
 		default:
 			if (in_array($parentdirectory, array_keys(MiscFile::TYPE_DESCRIPTION)))
 			{
@@ -332,6 +338,12 @@ function setExifMetadata(string $filename, string $title)
 
 function setMP3Metadata(string $filename, string $title)
 {
+	// id3v2 prepends an ID3 tag to anything, which breaks MP4 containers (m4a)
+	if (pathinfo($filename, PATHINFO_EXTENSION) != 'mp3')
+	{
+		setExifMetadata($filename, $title);
+		return;
+	}
 	system('/usr/bin/id3v2 -t '.escapeshellarg($title).' '.escapeshellarg($filename));
 }
 

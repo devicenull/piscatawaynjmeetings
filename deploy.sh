@@ -33,7 +33,7 @@ rsync -rt shared/speakers/ root@$DEST:/home/piscataway/shared/speakers/
 echo "Building search index"
 if php scripts/build_search_docs.php > data/search_docs.ndjson.tmp; then
 	mv data/search_docs.ndjson.tmp data/search_docs.ndjson
-	php scripts/search_cli.php load data/search_docs.ndjson
+	php scripts/search_cli.php load data/search_docs.ndjson &
 	rsync -t data/search_docs.ndjson root@$DEST:/home/piscataway/data/
 	ssh root@$DEST 'php /home/piscataway/scripts/search_cli.php load /home/piscataway/data/search_docs.ndjson'
 else
