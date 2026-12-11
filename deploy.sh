@@ -18,7 +18,7 @@ rsync --copy-links -rt --exclude=web/files --exclude=data/search_cache --exclude
 find ./web/ -iname \*.txt | rsync -rt --files-from=/dev/stdin . root@185.101.97.102:/home/piscataway/
 
 echo "Importing files"
-php scripts/import_files.php
+php scripts/import_files.php || { echo "import_files.php failed, aborting deploy"; exit 1; }
 php scripts/monitor_revai_progress.php
 
 echo "Rebuilding speaker embeddings"

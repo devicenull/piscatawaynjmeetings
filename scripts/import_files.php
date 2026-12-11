@@ -6,6 +6,7 @@ define('BASEURL', 'https://piscatawaynjmeetings.com');
 /**
 *	Import files into the relevant object types
 */
+$vbr_recordings = [];
 foreach (getDirContents(__DIR__.'/../web/files') as $cur)
 {
 	$cleanpath = str_replace(__DIR__.'/../web', '', $cur);
@@ -142,6 +143,14 @@ foreach (getDirContents(__DIR__.'/../web/files') as $cur)
 			$link = $meeting->getLink('recording');
 			if ($link != '' && $meeting['recording_available'] == 'no')
 			{
+				// Browsers seek VBR MP3s by guessing from the average bitrate, which drifts
+				// tens of seconds from the transcript timestamps on long meetings.
+				// Left as recording_available=no so it's re-checked once replaced with CBR.
+				if (isVBRMP3(__DIR__.'/../web/'.$link))
+				{
+					$vbr_recordings[] = $link;
+					continue 2;
+				}
 				$meeting->set(['recording_available' => 'yes', 'recording_filetype' => pathinfo(__DIR__.'/../web/'.$link, PATHINFO_EXTENSION)]);
 				echo $meeting['type']."\t".$meeting['date']."\t"."recording: yes\n";
 				$known_files[] = $link;
@@ -297,6 +306,13 @@ foreach (getDirContents(__DIR__.'/../web/files') as $cur)
 	}
 }
 
+if ($vbr_recordings)
+{
+	echo "\nVBR recordings found (seeking will drift from transcript timestamps). Re-export as constant bitrate MP3:\n";
+	echo "\t".implode("\n\t", $vbr_recordings)."\n";
+	exit(1);
+}
+
 echo "done\n";
 
 function getDirContents($dir, &$results = array())
@@ -345,6 +361,25 @@ function setMP3Metadata(string $filename, string $title)
 		return;
 	}
 	system('/usr/bin/id3v2 -t '.escapeshellarg($title).' '.escapeshellarg($filename));
+}
+
+// LAME/Audacity put a "Xing" tag in the first frame of VBR files and "Info" in CBR ones.
+// ponytail: headerless VBR files pass as CBR; scan frame bitrates if one ever turns up.
+function isVBRMP3(string $filename): bool
+{
+	if (pathinfo($filename, PATHINFO_EXTENSION) != 'mp3') return false;
+	$fh = fopen($filename, 'rb');
+	$head = fread($fh, 10);
+	$offset = 0;
+	if (str_starts_with($head, 'ID3'))
+	{
+		// ID3v2 size is 4 syncsafe bytes (7 bits each)
+		$offset = 10 + ((ord($head[6]) & 0x7f) << 21 | (ord($head[7]) & 0x7f) << 14 | (ord($head[8]) & 0x7f) << 7 | (ord($head[9]) & 0x7f));
+	}
+	fseek($fh, $offset);
+	$frame = fread($fh, 4096);
+	fclose($fh);
+	return str_contains($frame, 'Xing');
 }
 
 function parseMinutes(string $boardType, string $pdfPath): void
