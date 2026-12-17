@@ -261,6 +261,29 @@ foreach (getDirContents(__DIR__.'/../web/files') as $cur)
 			}
 		break;
 
+		case 'opra':
+			// response documents, one directory per request named for its reference number: opra/OPRA-2026-02524/<file>.pdf
+			$reference = basename($fileinfo[6]);
+			$req = new OpraRequest();
+			if (!$req->construct_by_column('reference_number', $reference))
+			{
+				echo "No OPRA request with reference number {$reference} for {$cleanpath}\n";
+				continue 2;
+			}
+			$files = json_decode($req['response_files'] ?? '', true) ?: [];
+			if (!in_array(basename($cleanpath), $files, true))
+			{
+				$files[] = basename($cleanpath);
+				sort($files);
+				echo "Adding OPRA response {$cleanpath}\n";
+				$req->set(['response_files' => json_encode($files)]);
+				if ($extension == 'pdf')
+				{
+					ocrPDF($cur);
+				}
+			}
+		break;
+
 		case 'insidernj':
 		case 'tapinto':
 		case 'ymca plans':

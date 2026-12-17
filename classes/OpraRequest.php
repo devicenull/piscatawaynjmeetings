@@ -15,13 +15,14 @@ class OpraRequest extends BaseDBObject
 		'response',
 		'status',
 		'notes',
+		'response_files',
 	];
 
 	const STATUSES = ['Pending', 'Completed', 'Partial', 'Denied'];
 
 	const DB_KEY = 'OPRAID';
 	const DB_TABLE = 'opra_requests';
-	var $virtual_fields = ['requestor_name'];
+	var $virtual_fields = ['requestor_name', 'response_links'];
 
 	const SUBMIT_URL = 'https://api-main.govpilot.com/forms/7213/7efce/submit';
 	const FORM_URL = 'https://main.govpilot.com/web/public/5039c59f-406_Open-Records-Request-Township-of-Piscataway?uid=7213&ust=NJ&pu=1&id=1';
@@ -80,6 +81,16 @@ class OpraRequest extends BaseDBObject
 		{
 			$f = json_decode($this->record['fields'] ?? '', true) ?: [];
 			return trim(($f['first_name'] ?? '').' '.($f['last_name'] ?? ''));
+		}
+		if ($offset == 'response_links')
+		{
+			// filename => link, for the documents import_files.php found in files/opra/<reference number>/
+			$links = [];
+			foreach (json_decode($this->record['response_files'] ?? '', true) ?: [] as $f)
+			{
+				$links[$f] = '/files/opra/'.rawurlencode($this->record['reference_number']).'/'.rawurlencode($f);
+			}
+			return $links;
 		}
 		return parent::get($offset);
 	}

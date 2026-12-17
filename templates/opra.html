@@ -76,7 +76,12 @@
 					<td>{{ r.requestor_name }}</td>
 					<td>{{ r.reference_number|default('') }}</td>
 					<td>{{ r.request_id|default('failed') }}</td>
-					<td style="white-space: pre-wrap">{{ r.request }}</td>
+					<td>
+						<div style="white-space: pre-wrap">{{ r.request }}</div>
+						{% for name, link in r.response_links %}
+							<div><a href="{{ link }}">{{ name }}</a></div>
+						{% endfor %}
+					</td>
 					<td style="min-width: 16em">
 						<form method="POST">
 							<input type="hidden" name="action" value="update">
