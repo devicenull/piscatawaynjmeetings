@@ -13,7 +13,11 @@ class OpraRequest extends BaseDBObject
 		'request',
 		'fields',
 		'response',
+		'status',
+		'notes',
 	];
+
+	const STATUSES = ['Pending', 'Completed', 'Partial', 'Denied'];
 
 	const DB_KEY = 'OPRAID';
 	const DB_TABLE = 'opra_requests';

@@ -10,6 +10,23 @@ if (!hasEditAuth())
 $fields = OpraRequest::lastFields();
 $fields['request'] = '';
 
+if (($_POST['action'] ?? '') == 'update')
+{
+	$req = new OpraRequest(['OPRAID' => (int)($_POST['OPRAID'] ?? 0)]);
+	if (!$req->isInitialized() || !in_array($_POST['status'] ?? '', OpraRequest::STATUSES, true))
+	{
+		displayError('Unknown request or status', '/opra.php');
+	}
+	else if ($req->set(['status' => $_POST['status'], 'notes' => trim($_POST['notes'] ?? '')]) || !$req->error)
+	{
+		displaySuccess('Updated request #'.$req['OPRAID'], '/opra.php');
+	}
+	else
+	{
+		displayError('Update failed: '.$req->error, '/opra.php');
+	}
+}
+
 if (($_POST['action'] ?? '') == 'submit')
 {
 	[$fields, $error] = OpraRequest::cleanInput($_POST);
@@ -35,6 +52,7 @@ displayPage('opra.html', [
 	'fields'   => $fields,
 	'requestors' => $requestors,
 	'choices'  => OpraRequest::CHOICES,
+	'statuses' => OpraRequest::STATUSES,
 	'requests' => OpraRequest::getAll(),
 	'error_message' => $error ?? '',
 ]);

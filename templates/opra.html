@@ -68,7 +68,7 @@
 
 	<h4 class="mt-5">Submitted requests</h4>
 	<table class="table table-sm">
-		<thead><tr><th>Submitted</th><th>Requestor</th><th>Reference #</th><th>Request ID</th><th>Request</th></tr></thead>
+		<thead><tr><th>Submitted</th><th>Requestor</th><th>Reference #</th><th>Request ID</th><th>Request</th><th>Status / notes</th></tr></thead>
 		<tbody>
 			{% for r in requests %}
 				<tr>
@@ -77,6 +77,19 @@
 					<td>{{ r.reference_number|default('') }}</td>
 					<td>{{ r.request_id|default('failed') }}</td>
 					<td style="white-space: pre-wrap">{{ r.request }}</td>
+					<td style="min-width: 16em">
+						<form method="POST">
+							<input type="hidden" name="action" value="update">
+							<input type="hidden" name="OPRAID" value="{{ r.OPRAID }}">
+							<select class="form-control form-control-sm mb-1" name="status" aria-label="Status">
+								{% for s in statuses %}
+									<option{% if r.status|default('Pending') == s %} selected{% endif %}>{{ s }}</option>
+								{% endfor %}
+							</select>
+							<textarea class="form-control form-control-sm mb-1" name="notes" rows="2" aria-label="Notes">{{ r.notes|default('') }}</textarea>
+							<button class="btn btn-sm btn-outline-primary">Save</button>
+						</form>
+					</td>
 				</tr>
 			{% endfor %}
 		</tbody>
